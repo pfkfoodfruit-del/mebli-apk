@@ -47,11 +47,16 @@ img{max-width:100%;border-radius:6px}
 <label>Глибина полиці, мм<input id="shd" type="number" min="50" value="500"></label>
 <label>Проміжок для перегородки (0 = у всіх проміжках між полицями; 1 = знизу між дном і першою полицею)<input id="vg" type="number" min="0" value="0"></label>
 <label>Перегородки в одному проміжку, шт.<input id="vd" type="number" min="0" value="0"></label>
+<label>Верх (кришка; для тумби з царгами завжди накладна)<select id="tm"><option value="in">вставний (між боковинами)</option><option value="over">накладний (зверху на боковини)</option></select></label>
+<label>Низ (дно)<select id="bmb"><option value="in">вставний (між боковинами)</option><option value="over">накладний (боковини стоять на дні)</option></select></label>
+<label>Стіл: кількість царг (перша: задня перемичка вгорі)<input id="nr" type="number" min="0" max="8" value="2"></label>
+<label>Стіл: висота задньої верхньої перемички, мм (0 = як царга)<input id="rj" type="number" min="0" max="400" value="120"></label>
+<label>Стіл: товщина стільниці, мм<select id="tp"><option>18</option><option>22</option><option selected>25</option><option>28</option><option>38</option></select></label>
 </div>
 </section>
 <section><h2>Креслення (вид спереду)</h2><div id="draw"></div><div id="warn" role="alert"></div></section>
 <section><h2>3D-вигляд</h2>
-<label>Показати<select id="view"><option value="cur">Поточний модуль</option><option value="all">Весь проєкт</option></select></label>
+<label>Показати<select id="view"><option value="cur">Поточний модуль (що редагується)</option><option value="all">Усі модулі разом</option></select></label>
 <p id="dim3"></p>
 <canvas id="cv" style="width:100%;height:380px;background:#1b1f24;border-radius:8px;touch-action:none"></canvas>
 <div id="lay" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px"></div>
@@ -61,6 +66,16 @@ img{max-width:100%;border-radius:6px}
 <section id="cutsec" hidden><h2>Карта розкрою</h2>
 <div class="g"><label>Лист: довжина, мм<input id="sw" type="number" value="2800"></label><label>Лист: ширина, мм<input id="sh2" type="number" value="2070"></label><label>Пропил, мм<input id="kerf" type="number" value="4"></label><label>Поворот деталей<select id="rotm"><option value="0">заборонити (текстура)</option><option value="1">дозволити</option></select></label></div>
 <p id="cutsum"></p><div id="cutout"></div></section>
+<section><h2>Окремі деталі</h2>
+<div class="g">
+<label>Назва<input id="cn" value="Деталь"></label>
+<label>Матеріал<select id="cm"><option value="">ЛДСП / корпус</option><option value="F">Фасад (МДФ)</option><option value="H">ДВП / HDF</option></select></label>
+<label>Довжина, мм<input id="cl" type="number" min="10"></label>
+<label>Ширина, мм<input id="cwd" type="number" min="10"></label>
+<label>Товщина, мм<select id="ct"><option>3</option><option>4</option><option>8</option><option>10</option><option>16</option><option selected>18</option><option>19</option><option>22</option><option>25</option><option>28</option><option>38</option></select></label>
+<label>Кількість<input id="cq" type="number" min="1" value="1"></label>
+</div>
+<button id="cadd">Додати деталь</button><p id="cmsg" role="status"></p><div class="t" id="clist"></div></section>
 <section><h2>Проєкт</h2><div id="proj"></div></section>
 <section><h2>Фото й креслення з камери</h2>
 <label>Зняти камерою<input id="cam" type="file" accept="image/*" capture="environment"></label>
@@ -70,14 +85,14 @@ img{max-width:100%;border-radius:6px}
 <script>
 const $=id=>document.getElementById(id);
 // назва, Ш, В, Г, полиці, двері, шухляди, цоколь
-const T=[['Кухня: нижня тумба',600,850,560,1,1,1,60],['Кухня: верхня шафа',600,720,300,2,2,0,0],['Шафа',1200,2200,600,4,2,0,60],['Тумбочка',450,500,400,0,0,2,60],['Комод',900,850,450,0,0,4,60],['Стелаж',800,1800,300,4,0,0,0]];
+const T=[['Кухня: нижня тумба',600,850,560,1,1,1,60],['Кухня: верхня шафа',600,720,300,2,2,0,0],['Шафа',1200,2200,600,4,2,0,60],['Тумбочка',450,500,400,0,0,2,60],['Комод',900,850,450,0,0,4,60],['Стелаж',800,1800,300,4,0,0,0],['Стіл',1200,750,600,0,0,0,0]];
 const F=['w','h','d','sh','dr','bx','pl'];
 let project=[],photos=[],parts=[];
 function load(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){$('msg').textContent='Не вдалося зберегти: після закриття дані зникнуть.';return false}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 T.forEach((x,i)=>$('type').add(new Option(x[0],i)));
-function preset(){const x=T[$('type').value];F.forEach((f,i)=>$(f).value=x[i+1]);$('pos').value=x[0]==='Шафа'?'bot':'top';$('sd').value='';$('vd').value=0;calc()}
+function preset(){const x=T[$('type').value];F.forEach((f,i)=>$(f).value=x[i+1]);$('pos').value=x[0]==='Шафа'?'bot':'top';$('sd').value='';$('vd').value=0;$('nr').value=2;$('tm').value='in';$('bmb').value='in';$('rj').value=120;calc()}
 function gapOf(lo,hi,t,S,g){const ih=hi-lo,ys=i=>lo+ih*i/(S+1)-t/2;return[g<=1?lo:ys(g-1)+t,g>S?hi:ys(g)]}
 function gapList(S,vg){return vg?[vg]:Array.from({length:S+1},(_,i)=>i+1)}
 function zoneOf(P,H,t,N,B,bot,dz,LT=0){let lo=P+t,hi=H-t-LT,fx=null;if(N&&B){if(bot){fx=P+dz;lo=fx+t}else{fx=H-LT-1.5-dz-t;hi=fx}}return{lo,hi,fx}}
@@ -90,11 +105,27 @@ function calc(){
  if(iw<100||sI<100||ih<100||D<150||W>3000||H>3000||D>1200||S>20||N>8||B>10||(B&&(N?B*163>front-200:front/B<100))){
   $('warn').textContent='Перевірте розміри: деталі не вміщаються або значення завеликі.';$('draw').innerHTML=$('parts').innerHTML=$('sum').textContent='';return}
  const add=(n,a,b,th,q)=>q&&parts.push([n,Math.round(a),Math.round(b),th,q]);
- add('Боковина',H-LT,SD,t,2);add('Дно',iw,SD,t,1);
- if(type===0||type===3)add('Царга',iw,rw,t,2);if(type===3)add('Кришка (кріпиться через царги)',W,SD+ft+($('bm').value==='over'?bk:0),t,1);else if(type!==0)add('Кришка',iw,SD,t,1);
+ if(type===6){const nr=Math.min(8,Math.max(0,Math.round(+$('nr').value||0))),rj=Math.max(0,Math.min(400,Math.round(+$('rj').value||0))),tp=+$('tp').value,Ht=H-tp,R=railsOf(H,tp,rw,rj,nr);
+  add('Стільниця',W,D,tp,1);add('Боковина',Ht,SD,t,2);
+  if(nr>=1)add('Перемичка задня (верх)',iw,rj||rw,t,1);if(nr>=2)add('Царга',iw,rw,t,nr-1);
+  const m=Math.max(W,H)*.09;let s=`<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" role="img" aria-label="Креслення"><g stroke="var(--ink)" stroke-width="${Math.max(W,H)/300}" fill="var(--wood)">`;
+  const r=(x,y,w,h)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  r(0,0,W,tp);r(0,tp,t,Ht);r(W-t,tp,t,Ht);
+  R.filter(q=>q.rear).forEach(q=>s+=`<rect x="${t}" y="${H-q.top}" width="${iw}" height="${q.h}" fill="none" stroke-dasharray="${Math.max(W,H)/60} ${Math.max(W,H)/90}"/>`);
+  R.filter(q=>!q.rear).forEach(q=>r(t,H-q.top,iw,q.h));
+  s+=`</g><g fill="var(--ink)" font-size="${m*.5}" text-anchor="middle"><text x="${W/2}" y="${-m*.3}">${W}</text><text transform="translate(${-m*.3} ${H/2}) rotate(-90)">${H}</text></g></svg>`;
+  $('draw').innerHTML=s;
+  const w=[];if(W>1600&&nr<3)w.push('Довгий стіл: додайте царги для жорсткості.');if(Ht<rw*Math.ceil(nr/2))w.push('Царги не вміщаються по висоті.');
+  $('warn').textContent=w.join(' ');$('parts').innerHTML=table(parts);
+  const area={};let edge=0;parts.forEach(([n,a,b,th,q])=>{const k='Корпус '+th+' мм';area[k]=(area[k]||0)+a*b*q/1e6;edge+=(n==='Стільниця'?2*(a+b):Math.max(a,b))*q/1000});
+  $('sum').innerHTML=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join('<br>')+`<br>Крайка: близько ${Math.ceil(edge*1.1)} м<br>Царги: ${nr} шт. (перша: задня перемичка вгорі)`;
+  curCfg={W,H,D,SD,S:0,N:0,B:0,P:0,t,ft,bt,type,bot:false,V:0,rw,rj,nr,tp};scene3d();return}
+
+ const tO=$('tm').value==='over'&&type!==0&&type!==3,bO=$('bmb').value==='over';add('Боковина',H-LT-(tO?t:0)-(bO?P+t:0),SD,t,2);add('Дно',bO?W:iw,SD,t,1);
+ if(type===0||type===3)add('Царга',iw,rw,t,2);if(type===3)add('Кришка (кріпиться через царги)',W,SD+ft+($('bm').value==='over'?bk:0),t,1);else if(type!==0)add('Кришка',tO?W:iw,SD,t,1);
 
  if($('bm').value==='over')add('Задня стінка ('+bn+'), накладна',H-P-2-LT,W-4,bk,1);else add('Задня стінка ('+bn+'), '+(GR?'у пази 10 мм':'вставна між боковинами'),ih+ex+2*GR,iw+2*GR,bk,1);
- if(P)add('Цоколь',iw,P,t,1);
+ if(P)add('Цоколь',bO?W:iw,P,t,1);
  const bh=B?(N?160:front/B-3):0, doorH=front-(B?B*(bh+3):0), dw=W/(NT||1)-3, dz=(N&&B)?B*(bh+3):0, pH=0;
  const zn=zoneOf(P,H,t,N,B,$('pos').value==='bot'&&B>0&&N>0,dz,LT),gl=gapsOf(zn,t,S,vg,N,B);
  add('Полиця',sI-1,shE,t,S*M+(zn.fx!=null?1:0));
@@ -105,12 +136,12 @@ function calc(){
  const m=Math.max(W,H)*.09;
  let s=`<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" role="img" aria-label="Креслення"><g stroke="var(--ink)" stroke-width="${Math.max(W,H)/300}" fill="var(--wood)">`;
  const r=(x,y,w,h,fill)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}"${fill?` fill="${fill}"`:''}/>`;
- r(0,0,W,H);if(LT)r(0,0,W,LT);
+ r(0,0,W,H);if(LT)r(0,0,W,LT);if(bO)r(0,H-P-t,W,t);if(tO)r(0,LT,W,t);
  const bot=$('pos').value==='bot'&&B>0&&N>0;let y=1.5+LT;const drawers=()=>{for(let i=0;i<B;i++){for(let j=0;j<DM;j++){const x=j*W/DM+1.5;r(x,y,W/DM-3,bh);r(x+(W/DM-3)/2-50,y+bh/2-6,100,12,'var(--ink)')}y+=bh+3}};
  const doors=()=>{for(let i=0;i<NT;i++){const x=i*W/NT+1.5;r(x,y,dw,doorH);r(i%2?x+25:x+dw-37,y+doorH/2-50,12,100,'var(--ink)')}y+=doorH+3};if(bot){doors();drawers()}else{drawers();doors()}
  if(!N&&!B){r(t,t+LT,iw,ih,'var(--panel)');for(let j=0;j<M;j++){const x0=t+j*(sI+t);for(let i=1;i<=S;i++)r(x0,t+LT+ih*i/(S+1)-t/2,sI,t)}for(let j=1;j<=V;j++)gl.forEach(([lo,hi])=>r(t+j*cw+(j-1)*t,H-hi,t,hi-lo))}
  if(V&&(N||B)){for(let j=1;j<=V;j++)for(const [lo,hi] of gl)s+=`<rect x="${t+j*cw+(j-1)*t}" y="${H-hi}" width="${t}" height="${hi-lo}" fill="none" stroke-dasharray="${Math.max(W,H)/60} ${Math.max(W,H)/90}"/>`}
- if(P)r(t,H-P,iw,P);
+ if(P)r(bO?0:t,H-P,bO?W:iw,P);
  s+=`</g><g fill="var(--ink)" font-size="${m*.5}" text-anchor="middle"><text x="${W/2}" y="${-m*.3}">${W}</text><text transform="translate(${-m*.3} ${H/2}) rotate(-90)">${H}</text></g></svg>`;
  $('draw').innerHTML=s;
  const w=[];if(shE<shD)w.push('Глибину полиці зменшено до '+shE+' мм: задня стінка займає '+(SD-shE>0&&$('bm').value!=='over'?(BS+bk):0)+' мм від заднього краю.');
@@ -121,12 +152,12 @@ function calc(){
  const area={};let edge=0;
  parts.forEach(([n,a,b,th,q])=>{const k=(/HDF/.test(n)?'HDF ':/Фасад/.test(n)?'Фасади ':'Корпус ')+th+' мм';area[k]=(area[k]||0)+a*b*q/1e6;if(!/HDF|Задня/.test(n))edge+=(/Фасад/.test(n)?2*(a+b):Math.max(a,b))*q/1000});
  const hinges=NT*(doorH<=900?2:doorH<=1600?3:doorH<=2000?4:5);
- $('sum').innerHTML=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join('<br>')+`<br>Крайка: близько ${Math.ceil(edge*1.1)} м<br>Завіси: ${hinges} шт. Напрямні: ${B*DM} компл. Ручки: ${NT+B*DM} шт.`;curCfg={W,H,D,SD,S,N,B,P,t,ft,bt,type,bot,V,shD:shE,vg,rw,bk,sb:BS,bm:$('bm').value};scene3d();
+ $('sum').innerHTML=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join('<br>')+`<br>Крайка: близько ${Math.ceil(edge*1.1)} м<br>Завіси: ${hinges} шт. Напрямні: ${B*DM} компл. Ручки: ${NT+B*DM} шт.`;curCfg={W,H,D,SD,S,N,B,P,t,ft,bt,type,bot,V,shD:shE,vg,rw,bk,sb:BS,bm:$('bm').value,tm:tO?'over':'in',bo:bO};scene3d();
 }
 const table=p=>'<table><tr><th>Деталь</th><th>Розмір, мм</th><th>Товщ.</th><th>К-сть</th></tr>'+p.map(([n,a,b,t,q])=>`<tr><td>${n}</td><td>${a}×${b}</td><td>${t}</td><td>${q}</td></tr>`).join('')+'</table>';
 const text=(n,p)=>n+'\n'+p.map(([x,a,b,t,q])=>`${x}: ${a}×${b}, ${t} мм, ${q} шт.`).join('\n');
-function showProj(){if(typeof scene3d==='function')scene3d();$('proj').innerHTML=project.length?project.map((m,i)=>`<details><summary>${esc(m.name)}, ${m.size}</summary><div class="t">${table(m.parts)}</div><button data-i="${i}">Видалити модуль</button></details>`).join(''):'Поки порожньо. Налаштуйте модуль і додайте його.'}
-$('proj').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){project.splice(i,1);save('proj',project);showProj()}};
+function showProj(){const sel=$('view'),cv0=sel.value;sel.innerHTML='<option value="cur">Поточний модуль (що редагується)</option><option value="all">Усі модулі разом</option>'+project.map((m,i)=>`<option value="m${i}">${i+1}. ${esc(m.name)}, ${m.size}</option>`).join('');sel.value=/^m\d+$/.test(cv0)&&+cv0.slice(1)<project.length||cv0==='all'?cv0:'cur';if(typeof scene3d==='function')scene3d();$('proj').innerHTML=project.length?project.map((m,i)=>`<details><summary>${esc(m.name)}, ${m.size}</summary><div class="t">${table(m.parts)}</div><button data-v="${i}">Показати в 3D</button><button data-i="${i}">Видалити модуль</button></details>`).join(''):'Поки порожньо. Налаштуйте модуль і додайте його.'}
+$('proj').onclick=e=>{const v=e.target.dataset.v;if(v!==undefined){$('view').value='m'+v;scene3d();$('cv').scrollIntoView({behavior:'smooth'});return}const i=e.target.dataset.i;if(i!==undefined){project.splice(i,1);save('proj',project);showProj()}};
 $('add').onclick=()=>{if(!parts.length)return;project.push({name:$('name').value,size:`${$('w').value}×${$('h').value}×${$('d').value}`,parts,cfg:curCfg});$('msg').textContent='Модуль додано.';save('proj',project);showProj()};
 $('copy').onclick=async()=>{const all=project.length?project.map(m=>text(m.name+' '+m.size,m.parts)).join('\n\n'):text($('name').value,parts);try{await navigator.clipboard.writeText(all);$('msg').textContent='Скопійовано.'}catch(e){$('msg').textContent='Копіювання недоступне в цьому браузері.'}};
 function crc32(b){let t=crc32.t,c;if(!t){t=crc32.t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
@@ -142,7 +173,7 @@ function xlsx(rows){const col='ABCDEF';const sheet='<?xml version="1.0" encoding
  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/relationships';
  return zip([['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],['_rels/.rels',H+'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],['xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+R+'"><sheets><sheet name="Деталювання" sheetId="1" r:id="rId1"/></sheets></workbook>'],['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],['xl/worksheets/sheet1.xml',sheet]])}
 async function exportXlsx(){
- const mods=project.length?project:(parts.length?[{name:$('name').value,parts}]:[]);
+ const mods=allMods();
  if(!mods.length){$('msg').textContent='Немає чого експортувати.';return}
  const rows=[['Модуль','Деталь','Довжина, мм','Ширина, мм','Товщина, мм','Кількість']];
  mods.forEach(m=>m.parts.forEach(p=>rows.push([m.name,...p])));
@@ -161,13 +192,18 @@ let curCfg=null,yaw=-.55,pitch=.45,zoom=1,scene=[],dims={w:0,h:0,d:0};
 const LAY=[['body','Корпус'],['top','Кришка'],['shelves','Полиці'],['doors','Двері'],['drawers','Шухляди'],['back','Задня стінка'],['plinth','Цоколь'],['glass','Прозорі фасади']];
 $('lay').innerHTML=LAY.map(([k,n])=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-k="${k}" style="width:auto"${k==='back'?'':' checked'}>${n}</label>`).join('');
 $('lay').onchange=()=>render();
-function boxesOf(c,ox){const {W,H,SD,S,N,B,P,t,ft,bt,type,bot}=c,V=c.V||0,M=1,DM=1,NG=type===0||type===3,GR=NG?0:10,ex=NG?t:0,BS=c.sb===undefined?5:c.sb,bk=c.bk||bt,L=[],add=(k,x,y,z,w,h,d,col)=>L.push({k,x:x+ox,y,z,w,h,d,col});
+function railsOf(H,tp,rw,rj,nr){const R=[],Ht=H-tp,lv=Math.max(1,Math.ceil(nr/2));for(let k=0;k<nr;k++){const L=k>>1;R.push({rear:k%2===0,h:(k===0&&rj)?rj:rw,top:Ht-L*Ht/lv})}return R}
+function tableBoxes(c,ox){const {W,H,D,SD,t,rw,rj,nr,tp}=c,L=[],add=(k,x,y,z,w,h,d,col)=>L.push({k,x:x+ox,y,z,w,h,d,col}),Ht=H-tp,wh='#f3f1ec';
+ add('top',0,Ht,0,W,tp,D,'#d8bf91');add('body',0,0,0,t,Ht,SD,wh);add('body',W-t,0,0,t,Ht,SD,wh);
+ railsOf(H,tp,rw,rj,nr).forEach(q=>add('body',t,q.top-q.h,q.rear?0:SD-t,W-2*t,q.h,t,wh));
+ return L}
+function boxesOf(c,ox){if(c.type===6)return tableBoxes(c,ox);const {W,H,SD,S,N,B,P,t,ft,bt,type,bot}=c,V=c.V||0,M=1,DM=1,NG=type===0||type===3,GR=NG?0:10,ex=NG?t:0,BS=c.sb===undefined?5:c.sb,bk=c.bk||bt,L=[],add=(k,x,y,z,w,h,d,col)=>L.push({k,x:x+ox,y,z,w,h,d,col});
  const iw=W-2*t,sI=iw,cw=(iw-V*t)/(V+1),NT=N,LT=type===3?t:0,front=H-P-3-LT,bh=B?(N?160:front/B-3):0,doorH=front-(B?B*(bh+3):0),dw=W/(NT||1)-3,dz=(N&&B)?B*(bh+3):0,wh='#f3f1ec',cr='#e6dbc3';
- add('body',0,0,0,t,H-LT,SD,wh);add('body',W-t,0,0,t,H-LT,SD,wh);add('body',t,P,0,iw,t,SD,wh);
- if(type===0||type===3){const ry=H-t-LT,rw3=c.rw||100;add('body',t,ry,(NG&&c.bm!=='over')?BS+bk:0,iw,t,rw3,wh);add('body',t,ry,SD-rw3,iw,t,rw3,wh);if(type===3){const ov=c.bm==='over';add('top',0,H-t,ov?-bk:0,W,t,SD+ft+(ov?bk:0),wh)}}else add('top',t,H-t,0,iw,t,SD,wh);
+ const tO=c.tm==='over'&&type!==0&&type!==3,bO=!!c.bo,y0=bO?P+t:0,sh0=H-LT-(tO?t:0)-y0;add('body',0,y0,0,t,sh0,SD,wh);add('body',W-t,y0,0,t,sh0,SD,wh);add('body',bO?0:t,P,0,bO?W:iw,t,SD,wh);
+ if(type===0||type===3){const ry=H-t-LT,rw3=c.rw||100;add('body',t,ry,(NG&&c.bm!=='over')?BS+bk:0,iw,t,rw3,wh);add('body',t,ry,SD-rw3,iw,t,rw3,wh);if(type===3){const ov=c.bm==='over';add('top',0,H-t,ov?-bk:0,W,t,SD+ft+(ov?bk:0),wh)}}else add('top',tO?0:t,H-t,0,tO?W:iw,t,SD,wh);
  const ih=H-P-2*t-LT;{const z=zoneOf(P,H,t,N,B,bot,dz,LT),d=c.shD||SD-20;for(let i=1;i<=S;i++)add('shelves',t,z.lo+(z.hi-z.lo)*i/(S+1)-t/2,SD-d,iw,t,d,'#efece5');if(z.fx!=null)add('shelves',t,z.fx,SD-d,iw,t,d,'#efece5')}{const d=c.shD||SD-20;for(const [lo,hi] of gapsOf(zoneOf(P,H,t,N,B,bot,dz,LT),t,S,Math.min(S+1,Math.max(0,c.vg||0)),N,B)){for(let j=1;j<=V;j++)add('body',t+j*cw+(j-1)*t,lo,SD-d,t,hi-lo,d,wh)}}
  if(c.bm==='over')add('back',2,P+2,-bk,W-4,H-P-2-LT,bk,'#9aa0a6');else add('back',t-GR,P+t-GR,BS,iw+2*GR,ih+ex+2*GR,bk,'#9aa0a6');
- if(P)add('plinth',t,0,0,iw,P,SD-30,'#3a3a3c');
+ if(P)add('plinth',bO?0:t,0,0,bO?W:iw,P,SD-30,'#3a3a3c');
  let yt=H-LT-1.5;
  const dr=()=>{for(let i=0;i<B;i++){yt-=bh;for(let j=0;j<DM;j++){const x=j*W/DM+1.5;add('drawers',x,yt,SD,W/DM-3,bh,ft,cr);add('drawers',x+(W/DM-3)/2-50,yt+bh/2-6,SD+ft,100,12,12,'#555')}yt-=3}};
  const dd=()=>{yt-=doorH;for(let i=0;i<NT;i++){const x=i*W/NT+1.5;add('doors',x,yt,SD,dw,doorH,ft,cr);add('doors',i%2?x+25:x+dw-37,yt+doorH/2-50,SD+ft,12,100,12,'#555')}yt-=3};
@@ -177,10 +213,13 @@ function faces(b){const {x,y,z,w,h,d}=b,Fs=[[x,y,z+d,w,0,0,0,h,0,0,0,1],[x+w,y,z
  for(const f of Fs){const [ox,oy,oz,ux,uy,uz,vx,vy,vz,nx,ny,nz]=f,a=Math.max(1,Math.ceil(Math.hypot(ux,uy,uz)/300)),c=Math.max(1,Math.ceil(Math.hypot(vx,vy,vz)/300));
   for(let i=0;i<a;i++)for(let j=0;j<c;j++){const Q=(p,q)=>[ox+ux*p/a+vx*q/c,oy+uy*p/a+vy*q/c,oz+uz*p/a+vz*q/c];Ts.push({p:[Q(i,j),Q(i+1,j),Q(i+1,j+1),Q(i,j+1)],n:[nx,ny,nz],e:[j===0,i===a-1,j===c-1,i===0],k:b.k,col:b.col})}}
  return Ts}
-function scene3d(){let mods=$('view').value==='all'?project.filter(m=>m.cfg):[];if(!mods.length&&curCfg)mods=[{cfg:curCfg}];
- let ox=0,H=0,D=0;const bx=[];mods.forEach(m=>{bx.push(...boxesOf(m.cfg,ox));ox+=m.cfg.W;H=Math.max(H,m.cfg.H);D=Math.max(D,m.cfg.SD)});
+function scene3d(){const v=$('view').value,all=v==='all',one=/^m\d+$/.test(v)?+v.slice(1):-1;let mods=all?project:(project[one]?[project[one]]:[]);if(!mods.length&&curCfg)mods=[{cfg:curCfg}];
+ let ox=0,H=0,D=0,ph=0;const bx=[];
+ mods.forEach(m=>{let c=m.cfg,b=null;if(c&&c.W>0&&c.H>0&&c.SD>0){try{b=boxesOf(c,ox)}catch(e){b=null}}
+  if(!b){const q=String(m.size||'').split('×').map(Number),w=q[0]||600,h=q[1]||800,d=q[2]||500;c={W:w,H:h,SD:d};b=[{k:'body',x:ox,y:0,z:0,w,h,d,col:'#cfc9bd'}];ph++}
+  bx.push(...b);ox+=c.W;H=Math.max(H,c.H);D=Math.max(D,c.SD)});
  scene=bx.flatMap(faces);dims={w:ox,h:H,d:D};
- $('dim3').textContent=ox?`Загальна ширина: ${ox} мм, висота: ${H} мм, глибина боковин: ${D} мм`:'Немає даних для відображення.';render()}
+ $('dim3').textContent=ox?(mods.length===1&&one>=0&&mods[0].name?mods[0].name+'. ':'')+`Загальна ширина: ${ox} мм, висота: ${H} мм, глибина боковин: ${D} мм`+(mods.length>1?`. Модулів: ${mods.length}`:'')+(ph?`. Без 3D-даних: ${ph} (умовні блоки; додайте модуль заново, щоб побачити деталі)`:''):'Немає даних для відображення.';render()}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function render(){const cv=$('cv'),r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,cw=Math.max(200,r.width),ch=r.height||380;
  cv.width=cw*dpr;cv.height=ch*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -225,7 +264,7 @@ function cutPack(list,SW,SH,k,rot){
  const mk=m=>list.map(o=>{let w=o.w,h=o.h,r=false;if(rot&&(m===0?w<h:w>h)){[w,h]=[h,w];r=true}if(w>SW||h>SH){[w,h]=[h,w];r=!r}return{...o,w,h,r}});
  const cands=[];for(const m of rot?[0,1]:[2])for(const thr of [0,.1,.2,.35,.5,.8,1]){const sh=guil(mk(m).sort((a,b)=>b.h-a.h||b.w-a.w),SW,SH,k,thr);cands.push({sh,rem:bestRem(sh,SW,SH)})}
  cands.sort((a,b)=>a.sh.length-b.sh.length||b.rem.a-a.rem.a);return cands[0]}
-function cutmap(){const mods=project.length?project:(parts.length?[{name:$('name').value,parts}]:[]);
+function cutmap(){const mods=allMods();
  $('cutsec').hidden=false;
  const SW=+$('sw').value||2800,SH=+$('sh2').value||2070,k=Math.max(0,+$('kerf').value||0),rot=$('rotm').value==='1';
  if(!mods.length){$('cutsum').textContent='Немає деталей для розкрою.';$('cutout').innerHTML='';return}
@@ -257,6 +296,15 @@ $('photos').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){photos.spli
 $('cam').onchange=$('gal').onchange=e=>{[...e.target.files].forEach(f=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(u);save('photos',photos);showPhotos()};img.src=u});e.target.value=''};
 document.querySelectorAll('input:not([type=file]),select').forEach(el=>el.oninput=calc);
 $('type').oninput=preset;
-project=load('proj');photos=load('photos');preset();showProj();showPhotos();
+let custom=load('cust');
+function allMods(){const b=project.length?project:(parts.length?[{name:$('name').value,parts}]:[]);return custom.length?[...b,{name:'Окремі деталі',parts:custom}]:b}
+function showCust(){$('clist').innerHTML=custom.length?'<table><tr><th>Деталь</th><th>Розмір, мм</th><th>Товщ.</th><th>К-сть</th><th></th></tr>'+custom.map(([n,a,b,t,q],i)=>`<tr><td>${esc(n)}</td><td>${a}×${b}</td><td>${t}</td><td>${q}</td><td><button data-ci="${i}" aria-label="Видалити" style="margin:0;width:auto">✕</button></td></tr>`).join('')+'</table><p>Площа: '+custom.reduce((s,[n,a,b,t,q])=>s+a*b*q/1e6,0).toFixed(2)+' м²</p>':''}
+$('cadd').onclick=()=>{const l=Math.round(+$('cl').value),w=Math.round(+$('cwd').value),q=Math.round(+$('cq').value),th=+$('ct').value,m=$('cm').value;
+ if(!(l>=10&&w>=10&&q>=1)||l>5000||w>5000||q>500){$('cmsg').textContent='Вкажіть довжину й ширину (від 10 мм) та кількість.';return}
+ const n=($('cn').value.trim()||'Деталь')+(m==='F'?' (Фасад)':m==='H'?' (HDF)':'');
+ custom.push([n,l,w,th,q]);save('cust',custom);$('cmsg').textContent='Деталь додано. Вона врахована в Excel і карті розкрою.';showCust()};
+$('clist').onclick=e=>{const i=e.target.dataset.ci;if(i!==undefined){custom.splice(i,1);save('cust',custom);showCust()}};
+$('view').addEventListener('change',()=>scene3d());
+project=load('proj');photos=load('photos');preset();showProj();showPhotos();showCust();
 </script>
 </body></html>
