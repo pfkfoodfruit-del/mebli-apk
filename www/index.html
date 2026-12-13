@@ -40,6 +40,7 @@ img{max-width:100%;border-radius:6px}
 <label>Шухляди<input id="bx" type="number" min="0"></label>
 <label>Цоколь, мм<input id="pl" type="number" min="0"></label>
 <label>Шухляди розташовані<select id="pos"><option value="top">зверху</option><option value="bot">знизу</option></select></label>
+<label>Глибина боковини, мм (порожньо: як глибина)<input id="sd" type="number" min="0"></label>
 </div>
 </section>
 <section><h2>Креслення (вид спереду)</h2><div id="draw"></div><div id="warn" role="alert"></div></section>
@@ -61,18 +62,18 @@ function load(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){ret
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){$('msg').textContent='Не вдалося зберегти: після закриття дані зникнуть.';return false}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 T.forEach((x,i)=>$('type').add(new Option(x[0],i)));
-function preset(){const x=T[$('type').value];F.forEach((f,i)=>$(f).value=x[i+1]);$('pos').value=x[0]==='Шафа'?'bot':'top';calc()}
+function preset(){const x=T[$('type').value];F.forEach((f,i)=>$(f).value=x[i+1]);$('pos').value=x[0]==='Шафа'?'bot':'top';$('sd').value='';calc()}
 function calc(){
- const [W,H,D,S,N,B,P]=F.map(f=>Math.max(0,Math.round(+$(f).value||0)));
+ const [W,H,D,S,N,B,P]=F.map(f=>Math.max(0,Math.round(+$(f).value||0)));const SD=Math.max(0,Math.round(+$('sd').value||0))||D;
  const t=+$('t').value,ft=+$('ft').value,bt=+$('bt').value,type=+$('type').value;
  const iw=W-2*t,ih=H-P-2*t,front=H-P-3;
  parts=[];
  if(iw<100||ih<100||D<150||W>3000||H>3000||D>1200||S>20||N>8||B>10||(B&&(N?B*163>front-200:front/B<100))){
   $('warn').textContent='Перевірте розміри: деталі не вміщаються або значення завеликі.';$('draw').innerHTML=$('parts').innerHTML=$('sum').textContent='';return}
  const add=(n,a,b,th,q)=>q&&parts.push([n,Math.round(a),Math.round(b),th,q]);
- add('Боковина',H,D,t,2);add('Дно',iw,D,t,1);
- if(type===0)add('Царга',iw,100,t,2);else add('Кришка',iw,D,t,1);
- add('Полиця',iw-1,D-20,t,S);
+ add('Боковина',H,SD,t,2);add('Дно',iw,SD,t,1);
+ if(type===0)add('Царга',iw,100,t,2);else add('Кришка',iw,SD,t,1);
+ add('Полиця',iw-1,SD-20,t,S);
  add('Задня стінка (ДВП/HDF)',H-P-4,W-4,bt,1);
  if(P)add('Цоколь',iw,P,t,1);
  const bh=B?(N?160:front/B-3):0, doorH=front-(B?B*(bh+3):0), dw=W/(N||1)-3;
