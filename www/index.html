@@ -45,7 +45,7 @@ img{max-width:100%;border-radius:6px}
 </section>
 <section><h2>Креслення (вид спереду)</h2><div id="draw"></div><div id="warn" role="alert"></div></section>
 <section><h2>Деталювання</h2><div class="t" id="parts"></div><p id="sum"></p>
-<button id="add">Додати модуль у проєкт</button><button id="copy">Скопіювати деталювання</button><p id="msg" role="status"></p></section>
+<button id="add">Додати модуль у проєкт</button><button id="copy">Скопіювати деталювання</button><button id="xl">Завантажити в Excel (.xlsx)</button><p id="msg" role="status"></p></section>
 <section><h2>Проєкт</h2><div id="proj"></div></section>
 <section><h2>Фото й креслення з камери</h2>
 <label>Зняти камерою<input id="cam" type="file" accept="image/*" capture="environment"></label>
@@ -107,6 +107,34 @@ function showProj(){$('proj').innerHTML=project.length?project.map((m,i)=>`<deta
 $('proj').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){project.splice(i,1);save('proj',project);showProj()}};
 $('add').onclick=()=>{if(!parts.length)return;project.push({name:$('name').value,size:`${$('w').value}×${$('h').value}×${$('d').value}`,parts});$('msg').textContent='Модуль додано.';save('proj',project);showProj()};
 $('copy').onclick=async()=>{const all=project.length?project.map(m=>text(m.name+' '+m.size,m.parts)).join('\n\n'):text($('name').value,parts);try{await navigator.clipboard.writeText(all);$('msg').textContent='Скопійовано.'}catch(e){$('msg').textContent='Копіювання недоступне в цьому браузері.'}};
+function crc32(b){let t=crc32.t,c;if(!t){t=crc32.t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){const e=new TextEncoder(),out=[],cen=[],u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];let off=0,cs=0;
+ for(const [name,text] of files){const n=e.encode(name),d=e.encode(text),c=crc32(d),L=d.length;
+  const h=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(L),...u32(L),...u16(n.length),...u16(0)]);
+  const g=new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(L),...u32(L),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]);
+  out.push(h,n,d);cen.push(g,n);off+=h.length+n.length+L;cs+=g.length+n.length}
+ const k=files.length,end=new Uint8Array([0x50,0x4b,5,6,...u16(0),...u16(0),...u16(k),...u16(k),...u32(cs),...u32(off),...u16(0)]);
+ const all=[...out,...cen,end],res=new Uint8Array(all.reduce((s,a)=>s+a.length,0));let p=0;all.forEach(a=>{res.set(a,p);p+=a.length});return res}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function xlsx(rows){const col='ABCDEF';const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="2" width="26" customWidth="1"/><col min="3" max="6" width="14" customWidth="1"/></cols><sheetData>'+rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>typeof v==='number'?'<c r="'+col[j]+(i+1)+'"><v>'+v+'</v></c>':'<c r="'+col[j]+(i+1)+'" t="inlineStr"><is><t>'+xe(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';
+ const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/relationships';
+ return zip([['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],['_rels/.rels',H+'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],['xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+R+'"><sheets><sheet name="Деталювання" sheetId="1" r:id="rId1"/></sheets></workbook>'],['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="'+P+'"><Relationship Id="rId1" Type="'+R+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],['xl/worksheets/sheet1.xml',sheet]])}
+async function exportXlsx(){
+ const mods=project.length?project:(parts.length?[{name:$('name').value,parts}]:[]);
+ if(!mods.length){$('msg').textContent='Немає чого експортувати.';return}
+ const rows=[['Модуль','Деталь','Довжина, мм','Ширина, мм','Товщина, мм','Кількість']];
+ mods.forEach(m=>m.parts.forEach(p=>rows.push([m.name,...p])));
+ const bytes=xlsx(rows),fname='detalyuvannya.xlsx';
+ try{const C=window.Capacitor,PL=C&&C.Plugins;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&PL&&PL.Filesystem&&PL.Share){
+   let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+   const r=await PL.Filesystem.writeFile({path:fname,data:btoa(bin),directory:'CACHE'});
+   await PL.Share.share({title:'Деталювання',url:r.uri});
+  }else{
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fname;document.body.appendChild(a);a.click();a.remove();$('msg').textContent='Файл збережено.'}
+ }catch(e){$('msg').textContent='Не вдалося створити файл: '+(e&&e.message||e)}
+}
+$('xl').onclick=exportXlsx;
 function showPhotos(){$('photos').innerHTML=photos.map((p,i)=>`<p><img src="${p}" alt="Фото ${i+1}"><button data-i="${i}">Видалити фото</button></p>`).join('')}
 $('photos').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){photos.splice(i,1);save('photos',photos);showPhotos()}};
 $('cam').onchange=$('gal').onchange=e=>{[...e.target.files].forEach(f=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(u);save('photos',photos);showPhotos()};img.src=u});e.target.value=''};
