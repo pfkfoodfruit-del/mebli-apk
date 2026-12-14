@@ -49,6 +49,14 @@ img{max-width:100%;border-radius:6px}
 <label>Перегородки в одному проміжку, шт.<input id="vd" type="number" min="0" value="0"></label>
 <label>Верх (кришка; для тумби з царгами завжди накладна)<select id="tm"><option value="in">вставний (між боковинами)</option><option value="over">накладний (зверху на боковини)</option></select></label>
 <label>Низ (дно)<select id="bmb"><option value="in">вставний (між боковинами)</option><option value="over">накладний (боковини стоять на дні)</option></select></label>
+<label>Нижня тумба кухні: опора<select id="sup"><option value="plinth">цоколь (поле «Цоколь, мм»)</option><option value="legs">на ніжках (без планки)</option><option value="legsp">на ніжках + цокольна планка</option></select></label>
+<label>Ніжки: висота, мм (від 70)<input id="lh" type="number" min="70" max="200" value="100"></label>
+<label>Нижня тумба кухні: профіль Gola<select id="gola"><option value="0">без профілю (з ручками)</option><option value="1">з профілем Gola (без ручок)</option></select></label>
+<label>Висота профілю Gola, мм<input id="gh" type="number" min="0" max="100" value="57"></label>
+<label>Глибина профілю Gola, мм<input id="gd" type="number" min="0" max="100" value="25"></label>
+<label>Gola: на скільки фасад заходить на профіль, мм (від нижнього краю профілю вгору)<input id="gg" type="number" min="-100" max="100" value="28"></label>
+<label>Gola: зміщення передньої царги назад, мм<input id="gz" type="number" min="0" max="200" value="60"></label>
+<label>Верхня шафа: відстань над нижнім модулем, мм (від стільниці)<input id="hh" type="number" min="0" value="600"></label>
 <label>Стіл: кількість царг (перша: задня перемичка вгорі)<input id="nr" type="number" min="0" max="8" value="2"></label>
 <label>Стіл: висота задньої верхньої перемички, мм (0 = як царга)<input id="rj" type="number" min="0" max="400" value="120"></label>
 <label>Стіл: товщина стільниці, мм<select id="tp"><option>18</option><option>22</option><option selected>25</option><option>28</option><option>38</option></select></label>
@@ -98,9 +106,9 @@ function gapList(S,vg){return vg?[vg]:Array.from({length:S+1},(_,i)=>i+1)}
 function zoneOf(P,H,t,N,B,bot,dz,LT=0){let lo=P+t,hi=H-t-LT,fx=null;if(N&&B){if(bot){fx=P+dz;lo=fx+t}else{fx=H-LT-1.5-dz-t;hi=fx}}return{lo,hi,fx}}
 function gapsOf(z,t,S,vg,N,B){if(B&&!N)return[];return gapList(S,vg).map(g=>gapOf(z.lo,z.hi,t,S,g)).filter(([lo,hi])=>hi-lo>20)}
 function calc(){
- const [W,H,D,S,N,B,P]=F.map(f=>Math.max(0,Math.round(+$(f).value||0)));const SD=Math.max(0,Math.round(+$('sd').value||0))||D;const V=Math.min(10,Math.max(0,Math.round(+$('vd').value||0)));const shD=Math.min(SD,Math.max(50,Math.round(+$('shd').value||500)));const rw=Math.min(300,Math.max(30,Math.round(+$('rw').value||60)));
+ const [W,H,D,S,N,B,P0]=F.map(f=>Math.max(0,Math.round(+$(f).value||0)));const LEG=$('type').value==='0'&&$('sup').value!=='plinth',SUP=LEG?$('sup').value:'plinth',P=LEG?Math.max(70,Math.round(+$('lh').value||100)):P0;const SD=Math.max(0,Math.round(+$('sd').value||0))||D;const V=Math.min(10,Math.max(0,Math.round(+$('vd').value||0)));const shD=Math.min(SD,Math.max(50,Math.round(+$('shd').value||500)));const rw=Math.min(300,Math.max(30,Math.round(+$('rw').value||60)));
  const t=+$('t').value,ft=+$('ft').value,bt0=+$('bt').value,bt=bt0||4,bk=bt0||t,bn=bt0?'ДВП/HDF':'ЛДСП',type=+$('type').value;
- const NG=type===0||type===3,GR=NG?0:10,ex=NG?t:0,BS=Math.min(50,Math.max(0,Math.round(+$('sb').value||0))),shE=Math.max(50,Math.min(shD,SD-($('bm').value==='over'?0:BS+bk))),iw=W-2*t,LT=type===3?t:0,ih=H-P-2*t-LT,front=H-P-3-LT,M=1,sI=iw,cw=(iw-V*t)/(V+1),NT=N,DM=1,vg=Math.min(S+1,Math.max(0,Math.round(+$('vg').value||0))),gl0=0;
+ const NG=type===0||type===3,GR=NG?0:10,ex=NG?t:0,BS=Math.min(50,Math.max(0,Math.round(+$('sb').value||0))),shE=Math.max(50,Math.min(shD,SD-($('bm').value==='over'?0:BS+bk))),iw=W-2*t,LT=type===3?t:0,ih=H-P-2*t-LT,GO=type===0&&$('gola').value==='1',GP=GO?Math.max(0,Math.min(100,Math.round(+$('gh').value||0))):0,GG=GO?-Math.max(-100,Math.min(100,Math.round(+$('gg').value||0))):0,DR=Math.max(0,GP+GG),front=H-P-3-LT-DR,M=1,sI=iw,cw=(iw-V*t)/(V+1),NT=N,DM=1,vg=Math.min(S+1,Math.max(0,Math.round(+$('vg').value||0))),gl0=0;
  parts=[];
  if(iw<100||sI<100||ih<100||D<150||W>3000||H>3000||D>1200||S>20||N>8||B>10||(B&&(N?B*163>front-200:front/B<100))){
   $('warn').textContent='Перевірте розміри: деталі не вміщаються або значення завеликі.';$('draw').innerHTML=$('parts').innerHTML=$('sum').textContent='';return}
@@ -121,13 +129,13 @@ function calc(){
   $('sum').innerHTML=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join('<br>')+`<br>Крайка: близько ${Math.ceil(edge*1.1)} м<br>Царги: ${nr} шт. (перша: задня перемичка вгорі)`;
   curCfg={W,H,D,SD,S:0,N:0,B:0,P:0,t,ft,bt,type,bot:false,V:0,rw,rj,nr,tp};scene3d();return}
 
- const tO=$('tm').value==='over'&&type!==0&&type!==3,bO=$('bmb').value==='over';add('Боковина',H-LT-(tO?t:0)-(bO?P+t:0),SD,t,2);add('Дно',bO?W:iw,SD,t,1);
+ const tO=$('tm').value==='over'&&type!==0&&type!==3,bO=$('bmb').value==='over';add('Боковина',H-LT-(tO?t:0)-(bO?P+t:(LEG?P:0)),SD,t,2);add('Дно',bO?W:iw,SD,t,1);
  if(type===0||type===3)add('Царга',iw,rw,t,2);if(type===3)add('Кришка (кріпиться через царги)',W,SD+ft+($('bm').value==='over'?bk:0),t,1);else if(type!==0)add('Кришка',tO?W:iw,SD,t,1);
 
  if($('bm').value==='over')add('Задня стінка ('+bn+'), накладна',H-P-2-LT,W-4,bk,1);else add('Задня стінка ('+bn+'), '+(GR?'у пази 10 мм':'вставна між боковинами'),ih+ex+2*GR,iw+2*GR,bk,1);
- if(P)add('Цоколь',bO?W:iw,P,t,1);
+ if(P&&SUP!=='legs')add(LEG?'Цокольна планка':'Цоколь',bO?W:iw,P,t,1);
  const bh=B?(N?160:front/B-3):0, doorH=front-(B?B*(bh+3):0), dw=W/(NT||1)-3, dz=(N&&B)?B*(bh+3):0, pH=0;
- const zn=zoneOf(P,H,t,N,B,$('pos').value==='bot'&&B>0&&N>0,dz,LT),gl=gapsOf(zn,t,S,vg,N,B);
+ const zn=zoneOf(P,H,t,N,B,$('pos').value==='bot'&&B>0&&N>0,dz+(($('pos').value==='bot'&&B>0&&N>0)?0:DR),LT),gl=gapsOf(zn,t,S,vg,N,B);
  add('Полиця',sI-1,shE,t,S*M+(zn.fx!=null?1:0));
  {const hm={};gl.forEach(([lo,hi])=>{const k=Math.round(hi-lo);hm[k]=(hm[k]||0)+V});Object.entries(hm).forEach(([h,q])=>add('Перегородка',+h,shE,t,q))}add('Фасад дверей',doorH,dw,ft,NT);
  if(B){const sideH=Math.max(60,Math.min(200,bh-40)),len=D-50,boxW=(DM===1?iw:sI)-26;
@@ -136,12 +144,12 @@ function calc(){
  const m=Math.max(W,H)*.09;
  let s=`<svg viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" role="img" aria-label="Креслення"><g stroke="var(--ink)" stroke-width="${Math.max(W,H)/300}" fill="var(--wood)">`;
  const r=(x,y,w,h,fill)=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}"${fill?` fill="${fill}"`:''}/>`;
- r(0,0,W,H);if(LT)r(0,0,W,LT);if(bO)r(0,H-P-t,W,t);if(tO)r(0,LT,W,t);
- const bot=$('pos').value==='bot'&&B>0&&N>0;let y=1.5+LT;const drawers=()=>{for(let i=0;i<B;i++){for(let j=0;j<DM;j++){const x=j*W/DM+1.5;r(x,y,W/DM-3,bh);r(x+(W/DM-3)/2-50,y+bh/2-6,100,12,'var(--ink)')}y+=bh+3}};
- const doors=()=>{for(let i=0;i<NT;i++){const x=i*W/NT+1.5;r(x,y,dw,doorH);r(i%2?x+25:x+dw-37,y+doorH/2-50,12,100,'var(--ink)')}y+=doorH+3};if(bot){doors();drawers()}else{drawers();doors()}
+ r(0,0,W,H);if(LT)r(0,0,W,LT);if(bO)r(0,H-P-t,W,t);if(tO)r(0,LT,W,t);if(GO&&GP)r(0,LT,W,GP,'#8d9298');
+ const bot=$('pos').value==='bot'&&B>0&&N>0;let y=1.5+LT+DR;const drawers=()=>{for(let i=0;i<B;i++){for(let j=0;j<DM;j++){const x=j*W/DM+1.5;r(x,y,W/DM-3,bh);GO||r(x+(W/DM-3)/2-50,y+bh/2-6,100,12,'var(--ink)')}y+=bh+3}};
+ const doors=()=>{for(let i=0;i<NT;i++){const x=i*W/NT+1.5;r(x,y,dw,doorH);GO||r(i%2?x+25:x+dw-37,y+doorH/2-50,12,100,'var(--ink)')}y+=doorH+3};if(bot){doors();drawers()}else{drawers();doors()}
  if(!N&&!B){r(t,t+LT,iw,ih,'var(--panel)');for(let j=0;j<M;j++){const x0=t+j*(sI+t);for(let i=1;i<=S;i++)r(x0,t+LT+ih*i/(S+1)-t/2,sI,t)}for(let j=1;j<=V;j++)gl.forEach(([lo,hi])=>r(t+j*cw+(j-1)*t,H-hi,t,hi-lo))}
  if(V&&(N||B)){for(let j=1;j<=V;j++)for(const [lo,hi] of gl)s+=`<rect x="${t+j*cw+(j-1)*t}" y="${H-hi}" width="${t}" height="${hi-lo}" fill="none" stroke-dasharray="${Math.max(W,H)/60} ${Math.max(W,H)/90}"/>`}
- if(P)r(bO?0:t,H-P,bO?W:iw,P);
+ if(P&&SUP==='legs'){r(0,H-P,W,P,'var(--panel)');r(40,H-P,30,P,'#555');r(W-70,H-P,30,P,'#555')}else if(P)r(bO?0:t,H-P,bO?W:iw,P);
  s+=`</g><g fill="var(--ink)" font-size="${m*.5}" text-anchor="middle"><text x="${W/2}" y="${-m*.3}">${W}</text><text transform="translate(${-m*.3} ${H/2}) rotate(-90)">${H}</text></g></svg>`;
  $('draw').innerHTML=s;
  const w=[];if(shE<shD)w.push('Глибину полиці зменшено до '+shE+' мм: задня стінка займає '+(SD-shE>0&&$('bm').value!=='over'?(BS+bk):0)+' мм від заднього краю.');
@@ -152,7 +160,7 @@ function calc(){
  const area={};let edge=0;
  parts.forEach(([n,a,b,th,q])=>{const k=(/HDF/.test(n)?'HDF ':/Фасад/.test(n)?'Фасади ':'Корпус ')+th+' мм';area[k]=(area[k]||0)+a*b*q/1e6;if(!/HDF|Задня/.test(n))edge+=(/Фасад/.test(n)?2*(a+b):Math.max(a,b))*q/1000});
  const hinges=NT*(doorH<=900?2:doorH<=1600?3:doorH<=2000?4:5);
- $('sum').innerHTML=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join('<br>')+`<br>Крайка: близько ${Math.ceil(edge*1.1)} м<br>Завіси: ${hinges} шт. Напрямні: ${B*DM} компл. Ручки: ${NT+B*DM} шт.`;curCfg={W,H,D,SD,S,N,B,P,t,ft,bt,type,bot,V,shD:shE,vg,rw,bk,sb:BS,bm:$('bm').value,tm:tO?'over':'in',bo:bO};scene3d();
+ $('sum').innerHTML=Object.entries(area).map(([k,v])=>`${k}: ${v.toFixed(2)} м²`).join('<br>')+`<br>Крайка: близько ${Math.ceil(edge*1.1)} м<br>Завіси: ${hinges} шт. Напрямні: ${B*DM} компл. Ручки: ${GO?0:NT+B*DM} шт.${LEG?' Ніжки: '+(W>900?6:4)+' шт., висота '+P+' мм':''}${GO?' Профіль Gola '+GP+'×'+Math.max(1,Math.round(+$('gd').value||25))+' мм: '+Math.round(iw)+' мм (1 шт., горизонтальний). Верх фасаду: '+DR+' мм від верху тумби (фасад заходить на профіль на '+(0-GG)+' мм). Передня царга зміщена назад на '+Math.max(0,Math.round(+$('gz').value||0))+' мм':''}`;curCfg={W,H,D,SD,S,N,B,P,t,ft,bt,type,bot,V,shD:shE,vg,rw,bk,sb:BS,bm:$('bm').value,tm:tO?'over':'in',bo:bO,leg:LEG?SUP:'',go:GO,gp:GP,gg:GG,gd:Math.max(1,Math.round(+$('gd').value||25)),gz:Math.max(0,Math.round(+$('gz').value||0)),lift:type===1?Math.max(0,Math.round(+$('hh').value||0)):0};scene3d();
 }
 const table=p=>'<table><tr><th>Деталь</th><th>Розмір, мм</th><th>Товщ.</th><th>К-сть</th></tr>'+p.map(([n,a,b,t,q])=>`<tr><td>${n}</td><td>${a}×${b}</td><td>${t}</td><td>${q}</td></tr>`).join('')+'</table>';
 const text=(n,p)=>n+'\n'+p.map(([x,a,b,t,q])=>`${x}: ${a}×${b}, ${t} мм, ${q} шт.`).join('\n');
@@ -189,7 +197,7 @@ async function exportXlsx(){
 }
 $('xl').onclick=exportXlsx;
 let curCfg=null,yaw=-.55,pitch=.45,zoom=1,scene=[],dims={w:0,h:0,d:0};
-const LAY=[['body','Корпус'],['top','Кришка'],['shelves','Полиці'],['doors','Двері'],['drawers','Шухляди'],['back','Задня стінка'],['plinth','Цоколь'],['glass','Прозорі фасади']];
+const LAY=[['body','Корпус'],['top','Кришка'],['shelves','Полиці'],['doors','Двері'],['drawers','Шухляди'],['back','Задня стінка'],['plinth','Цоколь'],['glass','Прозорі фасади'],['gola','Профіль Gola']];
 $('lay').innerHTML=LAY.map(([k,n])=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-k="${k}" style="width:auto"${k==='back'?'':' checked'}>${n}</label>`).join('');
 $('lay').onchange=()=>render();
 function railsOf(H,tp,rw,rj,nr){const R=[],Ht=H-tp,lv=Math.max(1,Math.ceil(nr/2));for(let k=0;k<nr;k++){const L=k>>1;R.push({rear:k%2===0,h:(k===0&&rj)?rj:rw,top:Ht-L*Ht/lv})}return R}
@@ -198,15 +206,15 @@ function tableBoxes(c,ox){const {W,H,D,SD,t,rw,rj,nr,tp}=c,L=[],add=(k,x,y,z,w,h
  railsOf(H,tp,rw,rj,nr).forEach(q=>add('body',t,q.top-q.h,q.rear?0:SD-t,W-2*t,q.h,t,wh));
  return L}
 function boxesOf(c,ox){if(c.type===6)return tableBoxes(c,ox);const {W,H,SD,S,N,B,P,t,ft,bt,type,bot}=c,V=c.V||0,M=1,DM=1,NG=type===0||type===3,GR=NG?0:10,ex=NG?t:0,BS=c.sb===undefined?5:c.sb,bk=c.bk||bt,L=[],add=(k,x,y,z,w,h,d,col)=>L.push({k,x:x+ox,y,z,w,h,d,col});
- const iw=W-2*t,sI=iw,cw=(iw-V*t)/(V+1),NT=N,LT=type===3?t:0,front=H-P-3-LT,bh=B?(N?160:front/B-3):0,doorH=front-(B?B*(bh+3):0),dw=W/(NT||1)-3,dz=(N&&B)?B*(bh+3):0,wh='#f3f1ec',cr='#e6dbc3';
- const tO=c.tm==='over'&&type!==0&&type!==3,bO=!!c.bo,y0=bO?P+t:0,sh0=H-LT-(tO?t:0)-y0;add('body',0,y0,0,t,sh0,SD,wh);add('body',W-t,y0,0,t,sh0,SD,wh);add('body',bO?0:t,P,0,bO?W:iw,t,SD,wh);
- if(type===0||type===3){const ry=H-t-LT,rw3=c.rw||100;add('body',t,ry,(NG&&c.bm!=='over')?BS+bk:0,iw,t,rw3,wh);add('body',t,ry,SD-rw3,iw,t,rw3,wh);if(type===3){const ov=c.bm==='over';add('top',0,H-t,ov?-bk:0,W,t,SD+ft+(ov?bk:0),wh)}}else add('top',tO?0:t,H-t,0,tO?W:iw,t,SD,wh);
- const ih=H-P-2*t-LT;{const z=zoneOf(P,H,t,N,B,bot,dz,LT),d=c.shD||SD-20;for(let i=1;i<=S;i++)add('shelves',t,z.lo+(z.hi-z.lo)*i/(S+1)-t/2,SD-d,iw,t,d,'#efece5');if(z.fx!=null)add('shelves',t,z.fx,SD-d,iw,t,d,'#efece5')}{const d=c.shD||SD-20;for(const [lo,hi] of gapsOf(zoneOf(P,H,t,N,B,bot,dz,LT),t,S,Math.min(S+1,Math.max(0,c.vg||0)),N,B)){for(let j=1;j<=V;j++)add('body',t+j*cw+(j-1)*t,lo,SD-d,t,hi-lo,d,wh)}}
+ const iw=W-2*t,sI=iw,cw=(iw-V*t)/(V+1),NT=N,LT=type===3?t:0,GP=c.go?(c.gp||0):0,DR=c.go?Math.max(0,(c.gp||0)+(c.gg||0)):0,front=H-P-3-LT-DR,bh=B?(N?160:front/B-3):0,doorH=front-(B?B*(bh+3):0),dw=W/(NT||1)-3,dz=(N&&B)?B*(bh+3):0,wh='#f3f1ec',cr='#e6dbc3';
+ const tO=c.tm==='over'&&type!==0&&type!==3,bO=!!c.bo,y0=bO?P+t:(c.leg?P:0),sh0=H-LT-(tO?t:0)-y0;add('body',0,y0,0,t,sh0,SD,wh);add('body',W-t,y0,0,t,sh0,SD,wh);add('body',bO?0:t,P,0,bO?W:iw,t,SD,wh);
+ if(type===0||type===3){const ry=H-t-LT,rw3=c.rw||100;add('body',t,ry,(NG&&c.bm!=='over')?BS+bk:0,iw,t,rw3,wh);add('body',t,ry,SD-rw3-(c.go?(c.gz===undefined?60:c.gz):0),iw,t,rw3,wh);if(type===3){const ov=c.bm==='over';add('top',0,H-t,ov?-bk:0,W,t,SD+ft+(ov?bk:0),wh)}}else add('top',tO?0:t,H-t,0,tO?W:iw,t,SD,wh);
+ const ih=H-P-2*t-LT;{const z=zoneOf(P,H,t,N,B,bot,dz+(bot?0:DR),LT),d=c.shD||SD-20;for(let i=1;i<=S;i++)add('shelves',t,z.lo+(z.hi-z.lo)*i/(S+1)-t/2,SD-d,iw,t,d,'#efece5');if(z.fx!=null)add('shelves',t,z.fx,SD-d,iw,t,d,'#efece5')}{const d=c.shD||SD-20;for(const [lo,hi] of gapsOf(zoneOf(P,H,t,N,B,bot,dz+(bot?0:DR),LT),t,S,Math.min(S+1,Math.max(0,c.vg||0)),N,B)){for(let j=1;j<=V;j++)add('body',t+j*cw+(j-1)*t,lo,SD-d,t,hi-lo,d,wh)}}
  if(c.bm==='over')add('back',2,P+2,-bk,W-4,H-P-2-LT,bk,'#9aa0a6');else add('back',t-GR,P+t-GR,BS,iw+2*GR,ih+ex+2*GR,bk,'#9aa0a6');
- if(P)add('plinth',bO?0:t,0,0,bO?W:iw,P,SD-30,'#3a3a3c');
- let yt=H-LT-1.5;
- const dr=()=>{for(let i=0;i<B;i++){yt-=bh;for(let j=0;j<DM;j++){const x=j*W/DM+1.5;add('drawers',x,yt,SD,W/DM-3,bh,ft,cr);add('drawers',x+(W/DM-3)/2-50,yt+bh/2-6,SD+ft,100,12,12,'#555')}yt-=3}};
- const dd=()=>{yt-=doorH;for(let i=0;i<NT;i++){const x=i*W/NT+1.5;add('doors',x,yt,SD,dw,doorH,ft,cr);add('doors',i%2?x+25:x+dw-37,yt+doorH/2-50,SD+ft,12,100,12,'#555')}yt-=3};
+ if(P&&c.leg!=='legs')add('plinth',bO?0:t,0,0,bO?W:iw,P,SD-30,'#3a3a3c');if(c.leg){const xs=W>900?[50,W/2-15,W-80]:[50,W-80];for(const x of xs)for(const z of [50,SD-80])add('plinth',x,0,z,30,P,30,'#444')}
+ let yt=H-LT-1.5-DR;if(c.go&&GP>0)add('gola',0,H-LT-GP,SD-(c.gd||25),W,GP,c.gd||25,'#8d9298');
+ const dr=()=>{for(let i=0;i<B;i++){yt-=bh;for(let j=0;j<DM;j++){const x=j*W/DM+1.5;add('drawers',x,yt,SD,W/DM-3,bh,ft,cr);c.go||add('drawers',x+(W/DM-3)/2-50,yt+bh/2-6,SD+ft,100,12,12,'#555')}yt-=3}};
+ const dd=()=>{yt-=doorH;for(let i=0;i<NT;i++){const x=i*W/NT+1.5;add('doors',x,yt,SD,dw,doorH,ft,cr);c.go||add('doors',i%2?x+25:x+dw-37,yt+doorH/2-50,SD+ft,12,100,12,'#555')}yt-=3};
  if(bot){dd();dr()}else{dr();if(N)dd()}
  return L}
 function faces(b){const {x,y,z,w,h,d}=b,Fs=[[x,y,z+d,w,0,0,0,h,0,0,0,1],[x+w,y,z,-w,0,0,0,h,0,0,0,-1],[x+w,y,z+d,0,0,-d,0,h,0,1,0,0],[x,y,z,0,0,d,0,h,0,-1,0,0],[x,y+h,z+d,w,0,0,0,0,-d,0,1,0],[x,y,z,w,0,0,0,0,d,0,-1,0]],Ts=[];
@@ -214,10 +222,10 @@ function faces(b){const {x,y,z,w,h,d}=b,Fs=[[x,y,z+d,w,0,0,0,h,0,0,0,1],[x+w,y,z
   for(let i=0;i<a;i++)for(let j=0;j<c;j++){const Q=(p,q)=>[ox+ux*p/a+vx*q/c,oy+uy*p/a+vy*q/c,oz+uz*p/a+vz*q/c];Ts.push({p:[Q(i,j),Q(i+1,j),Q(i+1,j+1),Q(i,j+1)],n:[nx,ny,nz],e:[j===0,i===a-1,j===c-1,i===0],k:b.k,col:b.col})}}
  return Ts}
 function scene3d(){const v=$('view').value,all=v==='all',one=/^m\d+$/.test(v)?+v.slice(1):-1;let mods=all?project:(project[one]?[project[one]]:[]);if(!mods.length&&curCfg)mods=[{cfg:curCfg}];
- let ox=0,H=0,D=0,ph=0;const bx=[];
- mods.forEach(m=>{let c=m.cfg,b=null;if(c&&c.W>0&&c.H>0&&c.SD>0){try{b=boxesOf(c,ox)}catch(e){b=null}}
+ let ox=0,ux=0,H=0,D=0,ph=0;const baseH=Math.max(0,...mods.filter(m=>!(m.cfg&&m.cfg.lift)).map(m=>m.cfg?m.cfg.H:(+String(m.size||'').split('×')[1]||0)))||850;const bx=[];
+ mods.forEach(m=>{let c=m.cfg,b=null;if(c&&c.W>0&&c.H>0&&c.SD>0){try{b=boxesOf(c,c.lift?ux:ox)}catch(e){b=null}}
   if(!b){const q=String(m.size||'').split('×').map(Number),w=q[0]||600,h=q[1]||800,d=q[2]||500;c={W:w,H:h,SD:d};b=[{k:'body',x:ox,y:0,z:0,w,h,d,col:'#cfc9bd'}];ph++}
-  bx.push(...b);ox+=c.W;H=Math.max(H,c.H);D=Math.max(D,c.SD)});
+  if(c.lift)b.forEach(q=>q.y+=baseH+c.lift);bx.push(...b);if(c.lift)ux+=c.W;else ox+=c.W;H=Math.max(H,c.H+(c.lift?baseH+c.lift:0));D=Math.max(D,c.SD)});ox=Math.max(ox,ux);
  scene=bx.flatMap(faces);dims={w:ox,h:H,d:D};
  $('dim3').textContent=ox?(mods.length===1&&one>=0&&mods[0].name?mods[0].name+'. ':'')+`Загальна ширина: ${ox} мм, висота: ${H} мм, глибина боковин: ${D} мм`+(mods.length>1?`. Модулів: ${mods.length}`:'')+(ph?`. Без 3D-даних: ${ph} (умовні блоки; додайте модуль заново, щоб побачити деталі)`:''):'Немає даних для відображення.';render()}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
